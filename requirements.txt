@@ -1,0 +1,21 @@
+# ============================================
+# Selenium Login Automation Framework
+# Python Dependencies
+# ============================================
+
+# Core Selenium
+selenium==4.16.0
+
+# WebDriver Manager (Auto-manages browser drivers)
+webdriver-manager==4.0.1
+
+# Testing Framework
+pytest==7.4.3
+pytest-html==4.1.1
+pytest-metadata==3.0.0
+
+# HTML Report Generation
+pytest-html-reporter==0.2.9
+
+# Additional utilities
+allure-pytest==2.13.2

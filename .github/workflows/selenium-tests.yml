@@ -1,0 +1,89 @@
+name: Selenium Test Automation
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  selenium-tests:
+    name: Run Selenium Tests
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11']
+        browser: ['chrome']
+    
+    steps:
+    - name: 📥 Checkout Repository
+      uses: actions/checkout@v4
+    
+    - name: 🐍 Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: 📦 Cache pip dependencies
+      uses: actions/cache@v3
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+    
+    - name: 🔧 Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: 🌐 Setup Chrome Browser
+      uses: browser-actions/setup-chrome@latest
+      with:
+        chrome-version: stable
+    
+    - name: ✅ Verify Chrome Installation
+      run: |
+        chrome --version
+        which chrome
+    
+    - name: 🧪 Run Selenium Tests
+      env:
+        BROWSER: chrome
+        HEADLESS: true
+      run: |
+        pytest tests/ \
+          --html=reports/test_report.html \
+          --self-contained-html \
+          -v \
+          --tb=short \
+          --maxfail=5
+    
+    - name: 📊 Upload Test Report
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: test-report-${{ matrix.python-version }}
+        path: reports/
+        retention-days: 30
+    
+    - name: 📸 Upload Screenshots (on failure)
+      if: failure()
+      uses: actions/upload-artifact@v3
+      with:
+        name: failure-screenshots-${{ matrix.python-version }}
+        path: reports/*.png
+        retention-days: 30
+    
+    - name: 📈 Test Summary
+      if: always()
+      run: |
+        echo "## Test Execution Summary 📊" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "- **Python Version:** ${{ matrix.python-version }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Browser:** ${{ matrix.browser }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "Check the artifacts for detailed test reports!" >> $GITHUB_STEP_SUMMARY
